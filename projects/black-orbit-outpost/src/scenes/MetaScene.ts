@@ -4,11 +4,11 @@ import { InputMap } from '../input/InputMap';
 import { metaState } from '../state/RunState';
 import { saveService } from '../state/SaveService';
 import { Colors, GAME_HEIGHT, GAME_WIDTH } from '../theme';
+import { makeTouchButton } from '../ui/TouchButton';
 
 export class MetaScene extends Phaser.Scene {
   private inputMap!: InputMap;
   private status!: Phaser.GameObjects.Text;
-  private listText!: Phaser.GameObjects.Text;
 
   constructor() {
     super('Meta');
@@ -19,40 +19,50 @@ export class MetaScene extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x0a121c, 1).setOrigin(0);
 
     this.add
-      .text(GAME_WIDTH / 2, 40, 'ORBIT MARKS — UNLOCK TREE', {
+      .text(GAME_WIDTH / 2, 32, 'ORBIT MARKS', {
         fontFamily: 'Orbitron, sans-serif',
-        fontSize: '28px',
+        fontSize: '26px',
         color: '#7dffb3',
       })
       .setOrigin(0.5);
 
     this.status = this.add
-      .text(GAME_WIDTH / 2, 90, '', {
+      .text(GAME_WIDTH / 2, 68, '', {
         fontFamily: '"Share Tech Mono", monospace',
-        fontSize: '16px',
+        fontSize: '14px',
         color: '#e8b84a',
       })
       .setOrigin(0.5);
 
-    this.listText = this.add
-      .text(GAME_WIDTH / 2, 140, '', {
-        fontFamily: '"Share Tech Mono", monospace',
-        fontSize: '15px',
-        color: '#e8f0f7',
-        align: 'center',
-        lineSpacing: 8,
-      })
-      .setOrigin(0.5, 0);
+    const btnW = Math.min(520, GAME_WIDTH - 60);
+    UNLOCKS.forEach((u, i) => {
+      const owned = isUnlocked(u.id);
+      const y = 110 + i * 72;
+      makeTouchButton(this, {
+        x: GAME_WIDTH / 2,
+        y,
+        w: btnW,
+        h: 60,
+        label: owned ? `${u.name}  ·  OWNED` : `${u.name}  ·  ${u.cost} marks`,
+        sub: u.description,
+        fontSize: 14,
+        stroke: owned ? Colors.steelDark : Colors.biolume,
+        onTap: () => this.buy(i),
+      });
+    });
 
-    this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT - 50, '[1-6] Buy   [ESC / SPACE] Back to Act Select', {
-        fontFamily: '"Share Tech Mono", monospace',
-        fontSize: '14px',
-        color: '#8fa3b8',
-      })
-      .setOrigin(0.5);
+    makeTouchButton(this, {
+      x: GAME_WIDTH / 2,
+      y: GAME_HEIGHT - 48,
+      w: 220,
+      h: 44,
+      label: '← BACK',
+      stroke: Colors.warning,
+      onTap: () => this.scene.start('ActSelect'),
+    });
 
     this.inputMap = new InputMap(this);
+    this.inputMap.setTouchUiActive(true);
     this.refresh();
 
     for (let i = 0; i < UNLOCKS.length; i++) {
@@ -80,16 +90,11 @@ export class MetaScene extends Phaser.Scene {
     saveService.saveMetaOnly();
     this.refresh();
     this.status.setText(`Unlocked: ${def.name}`);
+    // Rebuild scene so OWNED labels update
+    this.scene.restart();
   }
 
   private refresh(): void {
     this.status.setText(`Orbit Marks: ${metaState.orbitMarks}`);
-    this.listText.setText(
-      UNLOCKS.map((u, i) => {
-        const owned = isUnlocked(u.id) ? 'OWNED' : `${u.cost} marks`;
-        const lock = u.requiresAct1 && !metaState.act1Cleared ? ' [Act1]' : '';
-        return `[${i + 1}] ${u.name} — ${u.description}  (${owned})${lock}`;
-      }).join('\n'),
-    );
   }
 }

@@ -6,6 +6,7 @@ import { storyDirector } from '../story/StoryDirector';
 import { DialogueBox } from '../story/DialogueBox';
 import { Colors, GAME_HEIGHT, GAME_WIDTH } from '../theme';
 import { Atmosphere } from '../fx/Atmosphere';
+import { makeTouchButton } from '../ui/TouchButton';
 
 const HEAL_COST = 20;
 const CORE_REPAIR_COST = 25;
@@ -31,51 +32,85 @@ export class RestScene extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x0f1826, 0.55).setOrigin(0);
     this.cameras.main.fadeIn(350, 7, 11, 18);
 
+    const title =
+      runState.act === 3
+        ? 'REST — BLACK ORBIT'
+        : runState.act === 2
+          ? 'REST — COLD STORAGE'
+          : 'REST — DOCKYARD BAY';
+
     this.add
-      .text(GAME_WIDTH / 2, 60, runState.act === 3 ? 'REST — BLACK ORBIT' : runState.act === 2 ? 'REST — COLD STORAGE' : 'REST — DOCKYARD BAY', {
+      .text(GAME_WIDTH / 2, 40, title, {
         fontFamily: 'Orbitron, sans-serif',
-        fontSize: '28px',
+        fontSize: '24px',
         color: '#e8f0f7',
       })
       .setOrigin(0.5);
 
     this.status = this.add
-      .text(GAME_WIDTH / 2, 110, '', {
+      .text(GAME_WIDTH / 2, 78, '', {
         fontFamily: '"Share Tech Mono", monospace',
-        fontSize: '16px',
+        fontSize: '14px',
         color: '#7dffb3',
         align: 'center',
       })
       .setOrigin(0.5);
 
     this.add
-      .text(
-        GAME_WIDTH / 2,
-        190,
-        [
-          `Wave ${this.clearedWave} cleared · Next: Wave ${this.clearedWave + 1}`,
-          '',
-          `[1] Heal self  (−${HEAL_COST} salvage, +35 HP)`,
-          `[2] Repair core (−${CORE_REPAIR_COST} salvage, +120 core)`,
-          `[3] Place Autogun Nest (−${NEST_COST} salvage)  then click map`,
-          '[SPACE] Continue to next wave',
-        ].join('\n'),
-        {
-          fontFamily: '"Share Tech Mono", monospace',
-          fontSize: '18px',
-          color: '#e8f0f7',
-          align: 'center',
-          lineSpacing: 8,
-        },
-      )
-      .setOrigin(0.5, 0);
+      .text(GAME_WIDTH / 2, 110, `Wave ${this.clearedWave} cleared · Next wave ${this.clearedWave + 1}`, {
+        fontFamily: '"Share Tech Mono", monospace',
+        fontSize: '14px',
+        color: '#8fa3b8',
+      })
+      .setOrigin(0.5);
+
+    const btnW = Math.min(460, GAME_WIDTH - 70);
+    makeTouchButton(this, {
+      x: GAME_WIDTH / 2,
+      y: 180,
+      w: btnW,
+      h: 50,
+      label: `HEAL SELF  (−${HEAL_COST})`,
+      sub: '+35 HP',
+      onTap: () => this.tryHeal(),
+    });
+    makeTouchButton(this, {
+      x: GAME_WIDTH / 2,
+      y: 244,
+      w: btnW,
+      h: 50,
+      label: `REPAIR CORE  (−${CORE_REPAIR_COST})`,
+      sub: '+120 core',
+      stroke: Colors.biolume,
+      onTap: () => this.tryRepair(),
+    });
+    makeTouchButton(this, {
+      x: GAME_WIDTH / 2,
+      y: 308,
+      w: btnW,
+      h: 50,
+      label: `PLACE AUTOGUN NEST  (−${NEST_COST})`,
+      sub: 'Then tap the map',
+      stroke: Colors.warning,
+      onTap: () => this.beginPlaceNest(),
+    });
+    makeTouchButton(this, {
+      x: GAME_WIDTH / 2,
+      y: GAME_HEIGHT - 70,
+      w: btnW,
+      h: 56,
+      label: 'CONTINUE →',
+      stroke: Colors.arterialBright,
+      onTap: () => this.advance(),
+    });
 
     this.marker = this.add
-      .circle(0, 0, 20, Colors.warning, 0.25)
+      .circle(0, 0, 22, Colors.warning, 0.28)
       .setStrokeStyle(2, Colors.warning)
       .setVisible(false);
 
     this.inputMap = new InputMap(this);
+    this.inputMap.setTouchUiActive(true);
     this.dialogue = new DialogueBox(this);
     this.refreshStatus();
     this.placing = false;
@@ -92,7 +127,10 @@ export class RestScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-THREE', () => this.beginPlaceNest());
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (this.dialogue.isOpen()) return;
+      if (this.dialogue.isOpen()) {
+        this.dialogue.tryAdvance();
+        return;
+      }
       if (!this.placing) return;
       this.placeNest(p.worldX, p.worldY);
     });
@@ -105,21 +143,22 @@ export class RestScene extends Phaser.Scene {
       if (this.inputMap.justConfirmed()) this.dialogue.tryAdvance();
       return;
     }
-
     if (this.placing) {
       const p = this.input.activePointer;
       this.marker.setVisible(true).setPosition(p.worldX, p.worldY);
       return;
     }
-
     if (this.readyForCombat) return;
-    if (this.inputMap.justConfirmed()) {
-      this.readyForCombat = true;
-      runState.wave += 1;
-      saveService.saveRun();
-      this.dialogue.destroy();
-      this.scene.start('Combat');
-    }
+    if (this.inputMap.justConfirmed()) this.advance();
+  }
+
+  private advance(): void {
+    if (this.dialogue.isOpen() || this.placing || this.readyForCombat) return;
+    this.readyForCombat = true;
+    runState.wave += 1;
+    saveService.saveRun();
+    this.dialogue.destroy();
+    this.scene.start('Combat');
   }
 
   private tryHeal(): void {
@@ -144,7 +183,7 @@ export class RestScene extends Phaser.Scene {
     if (runState.hardpointsPlaced >= runState.maxHardpoints) return this.flash('Hardpoint slots full');
     if (runState.salvage < NEST_COST) return this.flash('Not enough salvage');
     this.placing = true;
-    this.flash('Click to place Autogun Nest');
+    this.flash('Tap the map to place nest');
   }
 
   private placeNest(x: number, y: number): void {
@@ -161,15 +200,15 @@ export class RestScene extends Phaser.Scene {
 
   private refreshStatus(): void {
     this.status.setText(
-      `Salvage ${runState.salvage}  ·  HP ${runState.playerHp}/${runState.playerMaxHp}  ·  Core ${runState.coreHp}/${runState.coreMaxHp}  ·  Nest ${runState.hasAutogunNest ? 'ONLINE' : 'NONE'}`,
+      `Salvage ${runState.salvage}  ·  HP ${runState.playerHp}/${runState.playerMaxHp}  ·  Core ${runState.coreHp}/${runState.coreMaxHp}`,
     );
   }
 
   private flash(msg: string): void {
     const t = this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT - 80, msg, {
+      .text(GAME_WIDTH / 2, GAME_HEIGHT - 130, msg, {
         fontFamily: 'Orbitron, sans-serif',
-        fontSize: '18px',
+        fontSize: '16px',
         color: '#e8b84a',
       })
       .setOrigin(0.5)

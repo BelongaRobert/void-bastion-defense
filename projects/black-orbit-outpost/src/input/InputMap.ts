@@ -11,7 +11,7 @@ export type Action =
   | 'pause';
 
 /**
- * Keyboard + mouse + gamepad + optional touch spike.
+ * Keyboard + mouse + gamepad + mobile touch pads.
  */
 export class InputMap {
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
@@ -21,6 +21,8 @@ export class InputMap {
   private padPrev: boolean[] = [];
   private scene: Phaser.Scene;
   private touch: TouchControls | null = null;
+  /** When touch UI is on, ignore raw pointer-as-fire (buttons handle it). */
+  private suppressPointerConfirm = false;
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
@@ -45,7 +47,7 @@ export class InputMap {
 
     scene.input.on('pointerdown', () => {
       this.pointerHeld = true;
-      this.confirmPulse = true;
+      if (!this.suppressPointerConfirm) this.confirmPulse = true;
     });
     scene.input.on('pointerup', () => {
       this.pointerHeld = false;
@@ -54,6 +56,16 @@ export class InputMap {
 
   attachTouch(touch: TouchControls | null): void {
     this.touch = touch;
+    this.suppressPointerConfirm = !!touch?.isEnabled();
+  }
+
+  setTouchUiActive(on: boolean): void {
+    this.suppressPointerConfirm = on;
+  }
+
+  /** Call after creating touchable menu buttons so taps don't double-fire confirm. */
+  pulseConfirm(): void {
+    this.confirmPulse = true;
   }
 
   isTouchActive(): boolean {
@@ -97,13 +109,29 @@ export class InputMap {
           (!!this.touch?.isEnabled() && this.touch.isFiring())
         );
       case 'reload':
-        return Phaser.Input.Keyboard.JustDown(this.keys.r) || this.padJust(pad, 3);
+        return (
+          Phaser.Input.Keyboard.JustDown(this.keys.r) ||
+          this.padJust(pad, 3) ||
+          !!this.touch?.consumeReload()
+        );
       case 'weapon1':
-        return Phaser.Input.Keyboard.JustDown(this.keys.one) || this.padJust(pad, 4);
+        return (
+          Phaser.Input.Keyboard.JustDown(this.keys.one) ||
+          this.padJust(pad, 4) ||
+          !!this.touch?.consumeWeapon1()
+        );
       case 'weapon2':
-        return Phaser.Input.Keyboard.JustDown(this.keys.two) || this.padJust(pad, 5);
+        return (
+          Phaser.Input.Keyboard.JustDown(this.keys.two) ||
+          this.padJust(pad, 5) ||
+          !!this.touch?.consumeWeapon2()
+        );
       case 'dash':
-        return Phaser.Input.Keyboard.JustDown(this.keys.shift) || this.padJust(pad, 0);
+        return (
+          Phaser.Input.Keyboard.JustDown(this.keys.shift) ||
+          this.padJust(pad, 0) ||
+          !!this.touch?.consumeDash()
+        );
       case 'interact':
         return Phaser.Input.Keyboard.JustDown(this.keys.e) || this.padJust(pad, 2);
       case 'pause':
@@ -113,7 +141,6 @@ export class InputMap {
     }
   }
 
-  /** Edge-triggered confirm for UI / dialogue */
   justConfirmed(): boolean {
     const key =
       Phaser.Input.Keyboard.JustDown(this.keys.space) ||

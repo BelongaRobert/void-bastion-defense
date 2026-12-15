@@ -9,6 +9,7 @@ import { storyDirector } from '../story/StoryDirector';
 import { Colors, GAME_HEIGHT, GAME_WIDTH } from '../theme';
 import { Atmosphere, revealText } from '../fx/Atmosphere';
 import { audioBus } from '../audio/AudioBus';
+import { makeTouchButton } from '../ui/TouchButton';
 
 export class ResultsScene extends Phaser.Scene {
   private inputMap!: InputMap;
@@ -105,16 +106,18 @@ export class ResultsScene extends Phaser.Scene {
       .setOrigin(0.5, 0);
     revealText(this, body, 320, 12);
 
-    const hint = this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT - 80, '[ SPACE — RETURN TO MENU ]', {
-        fontFamily: 'Orbitron, sans-serif',
-        fontSize: '18px',
-        color: '#e8b84a',
-      })
-      .setOrigin(0.5);
-    revealText(this, hint, 600, 8);
+    makeTouchButton(this, {
+      x: GAME_WIDTH / 2,
+      y: GAME_HEIGHT - 70,
+      w: Math.min(420, GAME_WIDTH - 80),
+      h: 52,
+      label: 'RETURN TO MENU',
+      stroke: Colors.warning,
+      onTap: () => this.finish(),
+    });
 
     this.inputMap = new InputMap(this);
+    this.inputMap.setTouchUiActive(true);
     this.dialogue = new DialogueBox(this);
     this.done = false;
 
@@ -128,11 +131,18 @@ export class ResultsScene extends Phaser.Scene {
       return;
     }
     if (this.done) return;
-    if (this.inputMap.justConfirmed()) {
-      this.done = true;
-      resetRun();
-      this.dialogue.destroy();
-      this.scene.start('Menu');
+    if (this.inputMap.justConfirmed()) this.finish();
+  }
+
+  private finish(): void {
+    if (this.done) return;
+    if (this.dialogue.isOpen()) {
+      this.dialogue.tryAdvance();
+      return;
     }
+    this.done = true;
+    resetRun();
+    this.dialogue.destroy();
+    this.scene.start('Menu');
   }
 }

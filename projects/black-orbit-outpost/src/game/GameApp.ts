@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { isDeckLikely } from '../platform/DesktopBridge';
+import { isTouchDevice } from '../platform/Mobile';
 import { GAME_HEIGHT, GAME_WIDTH, Colors } from '../theme';
 import { BootScene } from '../scenes/BootScene';
 import { MenuScene } from '../scenes/MenuScene';
@@ -12,8 +12,7 @@ import { ShopScene } from '../scenes/ShopScene';
 import { ResultsScene } from '../scenes/ResultsScene';
 
 export function createGame(parent: string): Phaser.Game {
-  // Deck 1280×800 letterboxes 720p cleanly with FIT; ENVELOP if we ever need edge bleed.
-  const deck = isDeckLikely();
+  const mobile = isTouchDevice();
   return new Phaser.Game({
     type: Phaser.AUTO,
     parent,
@@ -21,6 +20,7 @@ export function createGame(parent: string): Phaser.Game {
     height: GAME_HEIGHT,
     backgroundColor: Colors.voidNavy,
     pixelArt: false,
+    banner: false,
     physics: {
       default: 'arcade',
       arcade: {
@@ -30,12 +30,13 @@ export function createGame(parent: string): Phaser.Game {
     },
     input: {
       gamepad: true,
+      activePointers: mobile ? 4 : 3,
     },
     scale: {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
       expandParent: true,
-      ...(deck ? { fullscreenTarget: parent } : {}),
+      fullscreenTarget: parent,
     },
     scene: [
       BootScene,
