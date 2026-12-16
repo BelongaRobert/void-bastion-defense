@@ -59,6 +59,10 @@ export class CombatScene extends Phaser.Scene {
     const touchOn = settingsState.touchControls || prefersTouchControls();
     this.touch.setEnabled(touchOn);
     this.inputMap.attachTouch(this.touch);
+    if (touchOn) {
+      settingsState.aimAssist = true;
+      settingsState.uiScale = 'large';
+    }
     this.gore = new GoreFX(this);
     this.hud = new Hud(this);
     this.dialogue = new DialogueBox(this);

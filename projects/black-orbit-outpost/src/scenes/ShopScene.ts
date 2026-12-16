@@ -6,10 +6,11 @@ import { storyDirector } from '../story/StoryDirector';
 import { DialogueBox } from '../story/DialogueBox';
 import { Colors, GAME_HEIGHT, GAME_WIDTH } from '../theme';
 import { Atmosphere } from '../fx/Atmosphere';
+import { makeTouchButton } from '../ui/TouchButton';
 
 interface ShopItem {
-  key: string;
   label: string;
+  sub: string;
   cost: number;
   apply: () => string | null;
 }
@@ -36,32 +37,32 @@ export class ShopScene extends Phaser.Scene {
     this.add
       .text(
         GAME_WIDTH / 2,
-        50,
+        36,
         runState.act === 3
-          ? 'VOID SCAVENGER SHOP'
+          ? 'VOID SCAVENGER'
           : runState.act === 2
-            ? 'COLD LOCKER SHOP'
+            ? 'COLD LOCKER'
             : 'DOCKYARD SHOP',
         {
           fontFamily: 'Orbitron, sans-serif',
-          fontSize: '30px',
+          fontSize: '26px',
           color: '#e8b84a',
         },
       )
       .setOrigin(0.5);
 
     this.status = this.add
-      .text(GAME_WIDTH / 2, 96, '', {
+      .text(GAME_WIDTH / 2, 70, '', {
         fontFamily: '"Share Tech Mono", monospace',
-        fontSize: '16px',
+        fontSize: '13px',
         color: '#7dffb3',
       })
       .setOrigin(0.5);
 
     this.items = [
       {
-        key: '1',
-        label: '[1] Field Medkit — heal 50 HP',
+        label: 'FIELD MEDKIT',
+        sub: '+50 HP',
         cost: 30,
         apply: () => {
           runState.playerHp = Math.min(runState.playerMaxHp, runState.playerHp + 50);
@@ -69,8 +70,8 @@ export class ShopScene extends Phaser.Scene {
         },
       },
       {
-        key: '2',
-        label: '[2] Core Patch — repair 200 core',
+        label: 'CORE PATCH',
+        sub: '+200 core',
         cost: 35,
         apply: () => {
           runState.coreHp = Math.min(runState.coreMaxHp, runState.coreHp + 200);
@@ -78,8 +79,8 @@ export class ShopScene extends Phaser.Scene {
         },
       },
       {
-        key: '3',
-        label: '[3] Hollow Points — +2 weapon damage (run)',
+        label: 'HOLLOW POINTS',
+        sub: '+2 damage',
         cost: 55,
         apply: () => {
           runState.damageBonus += 2;
@@ -87,8 +88,8 @@ export class ShopScene extends Phaser.Scene {
         },
       },
       {
-        key: '4',
-        label: '[4] Nest Calibration — +3 turret damage (run)',
+        label: 'NEST CAL',
+        sub: '+3 nest dmg',
         cost: 40,
         apply: () => {
           runState.nestDamageBonus += 3;
@@ -96,8 +97,8 @@ export class ShopScene extends Phaser.Scene {
         },
       },
       {
-        key: '5',
-        label: '[5] Extended Mags — +8 magazine (run)',
+        label: 'EXT MAGS',
+        sub: '+8 magazine',
         cost: 45,
         apply: () => {
           runState.ammoReserveBonus += 8;
@@ -105,8 +106,8 @@ export class ShopScene extends Phaser.Scene {
         },
       },
       {
-        key: '6',
-        label: '[6] Dock Scrap Bundle — +40 salvage',
+        label: 'SCRAP BUNDLE',
+        sub: '+40 salvage',
         cost: 25,
         apply: () => {
           runState.salvage += 40;
@@ -115,23 +116,37 @@ export class ShopScene extends Phaser.Scene {
       },
     ];
 
-    this.add
-      .text(
-        GAME_WIDTH / 2,
-        150,
-        this.items.map((i) => `${i.label}${i.cost ? `  (−${i.cost})` : ''}`).join('\n') +
-          '\n\n[SPACE] Leave shop → next wave',
-        {
-          fontFamily: '"Share Tech Mono", monospace',
-          fontSize: '17px',
-          color: '#e8f0f7',
-          align: 'center',
-          lineSpacing: 8,
-        },
-      )
-      .setOrigin(0.5, 0);
+    const cols = 2;
+    const btnW = Math.min(280, (GAME_WIDTH - 80) / 2);
+    this.items.forEach((item, i) => {
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      const x = GAME_WIDTH / 2 - (btnW + 16) / 2 + col * (btnW + 16);
+      const y = 120 + row * 78;
+      makeTouchButton(this, {
+        x,
+        y,
+        w: btnW,
+        h: 64,
+        label: `${item.label}  −${item.cost}`,
+        sub: item.sub,
+        fontSize: 13,
+        onTap: () => this.buy(i),
+      });
+    });
+
+    makeTouchButton(this, {
+      x: GAME_WIDTH / 2,
+      y: GAME_HEIGHT - 58,
+      w: Math.min(420, GAME_WIDTH - 80),
+      h: 54,
+      label: 'LEAVE SHOP →',
+      stroke: Colors.arterialBright,
+      onTap: () => this.leave(),
+    });
 
     this.inputMap = new InputMap(this);
+    this.inputMap.setTouchUiActive(true);
     this.dialogue = new DialogueBox(this);
     this.ready = false;
     this.refresh();
@@ -158,13 +173,16 @@ export class ShopScene extends Phaser.Scene {
       return;
     }
     if (this.ready) return;
-    if (this.inputMap.justConfirmed()) {
-      this.ready = true;
-      runState.wave += 1;
-      saveService.saveRun();
-      this.dialogue.destroy();
-      this.scene.start('Combat');
-    }
+    if (this.inputMap.justConfirmed()) this.leave();
+  }
+
+  private leave(): void {
+    if (this.dialogue.isOpen() || this.ready) return;
+    this.ready = true;
+    runState.wave += 1;
+    saveService.saveRun();
+    this.dialogue.destroy();
+    this.scene.start('Combat');
   }
 
   private buy(index: number): void {
@@ -184,15 +202,15 @@ export class ShopScene extends Phaser.Scene {
 
   private refresh(): void {
     this.status.setText(
-      `Salvage ${runState.salvage} · HP ${runState.playerHp} · Core ${runState.coreHp} · DMG+${runState.damageBonus} · Nest+${runState.nestDamageBonus} · Mag+${runState.ammoReserveBonus}`,
+      `Salvage ${runState.salvage} · HP ${runState.playerHp} · Core ${runState.coreHp} · DMG+${runState.damageBonus}`,
     );
   }
 
   private flash(msg: string): void {
     const t = this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT - 70, msg, {
+      .text(GAME_WIDTH / 2, GAME_HEIGHT - 120, msg, {
         fontFamily: 'Orbitron, sans-serif',
-        fontSize: '18px',
+        fontSize: '16px',
         color: '#e8b84a',
       })
       .setOrigin(0.5)

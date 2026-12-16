@@ -1,18 +1,18 @@
 # Black Orbit Outpost
 
-Premium act-based outpost defense for Steam (Windows + Deck). Movable defender, cosmic dread, zombies & gore. Chapter Elites fight *with* the finale wave. PS2-style portrait dialogue story.
+Premium act-based outpost defense. Movable defender, cosmic dread, zombies & gore. Play in **mobile browser** or desktop / Steam / Deck.
 
 **Developer:** Belongarobert  
 **Antagonist:** Nyx  
-**Price:** $9.99 list → **$4.99** launch/standing 50%
+**Price (Steam):** $9.99 list → **$4.99** launch/standing 50%
 
 See [PLAN.md](./PLAN.md), [ART_BIBLE.md](./ART_BIBLE.md), and [steam/STORE_PAGE.md](./steam/STORE_PAGE.md).
 
 ## Status
 
-**Wonder polish (v0.2.0):** Cinematic menu with pulsing Core, ambient drone, bullet trails, typewriter dialogue, richer arenas, Belongarobert boot splash. Steam App ID / $100 fee still deferred until your playtest.
+**v0.3.0 — Mobile browser ready:** Twin-touch combat (move stick + FIRE + DASH/RLD/weapons), large tappable menus for Act/Rest/Shop/Options, landscape PWA hints, auto touch + large UI on phones.
 
-## Run (browser)
+## Run (browser / phone)
 
 ```bash
 cd projects/black-orbit-outpost
@@ -20,29 +20,21 @@ npm install
 npm run dev
 ```
 
-http://127.0.0.1:5173
+Open **http://127.0.0.1:5173** on desktop, or tunnel that URL to your phone.
 
-## Electron / Windows package
-
-```bash
-npm run electron:dev   # Vite + Electron
-npm run dist           # unpacked dir under release/
-npm run dist:win       # NSIS + portable (Windows host / CI)
-npm run dist:portable
-```
+**Phone tips:** Landscape is best. Tap once to unlock audio. Left stick = move, hold FIRE = shoot (auto-aims nearest), DASH / RLD / SMG / SG buttons on the right.
 
 ## Controls
 
-- **WASD** move · **Mouse** aim · **Click** fire · **1/2** weapons · **R** reload · **Shift** dash
-- **Gamepad:** LS move · RS aim · RT fire · Y reload · A dash · LB/RB weapons
-- Menu: **1** act select · **2** continue · **3** meta · **4** options
-- Dev-only (`npm run dev`): menu **0** Act3 W8 · combat **K**/**N**
+| Desktop | Mobile |
+|---------|--------|
+| WASD + mouse + click | Left stick + FIRE hold |
+| Shift dash · R reload · 1/2 weapons | DASH · RLD · SMG · SG pads |
+| Number keys in menus | Tap large buttons |
 
-## Steam kit
+## Electron / Windows
 
-| Doc | Purpose |
-|-----|---------|
-| `steam/STORE_PAGE.md` | Copy, tags, sysreq, **price notes** |
-| `steam/CAPSULES.md` | Capsule / screenshot checklist |
-| `steam/TRAILER.md` | 60–90s trailer beat sheet |
-| `steam/steam_appid.txt` | App ID placeholder (`0` until partner app exists) |
+```bash
+npm run electron:dev
+npm run dist:win
+```

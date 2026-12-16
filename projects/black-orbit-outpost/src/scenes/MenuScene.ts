@@ -1,12 +1,14 @@
 import Phaser from 'phaser';
 import { Colors, GAME_HEIGHT, GAME_WIDTH } from '../theme';
 import { isDeckLikely, setRichPresence } from '../platform/DesktopBridge';
+import { isTouchDevice, prefersLargeUi } from '../platform/Mobile';
 import { metaState, resetRun, runState, applyMetaUnlocksToRun } from '../state/RunState';
 import { saveService } from '../state/SaveService';
 import { settingsState } from '../state/SettingsState';
 import { audioBus } from '../audio/AudioBus';
 import { isDevBuild } from '../platform/BuildFlags';
 import { Atmosphere, revealText } from '../fx/Atmosphere';
+import { makeTouchButton } from '../ui/TouchButton';
 
 export class MenuScene extends Phaser.Scene {
   private canContinue = false;
@@ -21,102 +23,159 @@ export class MenuScene extends Phaser.Scene {
     this.canContinue = saveService.hasContinue();
     audioBus.unlock();
     audioBus.startAmbient('menu');
-    if (isDeckLikely() && !localStorage.getItem('boo_deck_ui_init')) {
+
+    if (
+      (isDeckLikely() || prefersLargeUi()) &&
+      !localStorage.getItem('boo_deck_ui_init')
+    ) {
       settingsState.uiScale = 'large';
+      settingsState.touchControls = true;
+      settingsState.dialogueTextScale = 'large';
       localStorage.setItem('boo_deck_ui_init', '1');
       saveService.saveMetaOnly();
     }
+    // Always prefer touch pads on phones
+    if (isTouchDevice()) {
+      settingsState.touchControls = true;
+      settingsState.uiScale = 'large';
+    }
+
     setRichPresence('In menus');
     this.cameras.main.setBackgroundColor(Colors.voidNavy);
     this.atmosphere = new Atmosphere(this, { dense: true, coreGlow: true, dust: true });
 
-    // Hero Core — brand-forward visual plane
-    const core = this.add.image(GAME_WIDTH / 2, GAME_HEIGHT * 0.42, 'core').setDisplaySize(140, 140);
+    const coreY = GAME_HEIGHT * 0.34;
+    const core = this.add.image(GAME_WIDTH / 2, coreY, 'core').setDisplaySize(120, 120);
     core.setTint(Colors.core).setAlpha(0.95).setDepth(5);
     this.tweens.add({
       targets: core,
-      scale: { from: 1, to: 1.06 },
+      scale: { from: 1, to: 1.07 },
       duration: 2800,
       yoyo: true,
       repeat: -1,
       ease: 'Sine.easeInOut',
     });
     const ring = this.add
-      .circle(GAME_WIDTH / 2, GAME_HEIGHT * 0.42, 95, Colors.biolume, 0)
+      .circle(GAME_WIDTH / 2, coreY, 82, Colors.biolume, 0)
       .setStrokeStyle(2, Colors.biolume, 0.45)
       .setDepth(4);
     this.tweens.add({
       targets: ring,
-      scale: { from: 0.92, to: 1.15 },
-      alpha: { from: 0.55, to: 0.15 },
+      scale: { from: 0.92, to: 1.18 },
+      alpha: { from: 0.55, to: 0.12 },
       duration: 2400,
       yoyo: true,
       repeat: -1,
     });
 
     const brand = this.add
-      .text(GAME_WIDTH / 2, 72, 'BLACK ORBIT OUTPOST', {
+      .text(GAME_WIDTH / 2, 48, 'BLACK ORBIT OUTPOST', {
         fontFamily: 'Orbitron, sans-serif',
-        fontSize: '46px',
+        fontSize: isTouchDevice() ? '32px' : '42px',
         color: '#e8f0f7',
       })
       .setOrigin(0.5)
       .setDepth(20);
-    revealText(this, brand, 80, 18);
+    revealText(this, brand, 60, 14);
 
     const tag = this.add
-      .text(GAME_WIDTH / 2, 122, 'Hold the core. Survive the dark.', {
+      .text(GAME_WIDTH / 2, 92, 'Hold the core. Survive the dark.', {
         fontFamily: '"Share Tech Mono", monospace',
-        fontSize: '17px',
+        fontSize: '15px',
         color: '#7dffb3',
       })
       .setOrigin(0.5)
       .setDepth(20);
-    revealText(this, tag, 280, 10);
+    revealText(this, tag, 200, 8);
 
-    const lines = [
-      '[1]  NEW RUN',
-      this.canContinue ? '[2]  CONTINUE' : '[2]  CONTINUE  —  no save',
-      '[3]  META',
-      '[4]  OPTIONS',
-    ];
-    if (isDevBuild()) lines.push('[0]  DEV · Act3 Elite');
+    const btnW = Math.min(420, GAME_WIDTH - 80);
+    const btnH = 52;
+    const startY = GAME_HEIGHT - 268;
+    const gap = 60;
 
-    const menu = this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT - 210, lines.join('\n'), {
-        fontFamily: 'Orbitron, sans-serif',
-        fontSize: '18px',
-        color: '#e8b84a',
-        align: 'center',
-        lineSpacing: 12,
-      })
-      .setOrigin(0.5, 0)
-      .setDepth(20);
-    revealText(this, menu, 480, 16);
+    makeTouchButton(this, {
+      x: GAME_WIDTH / 2,
+      y: startY,
+      w: btnW,
+      h: btnH,
+      label: 'NEW RUN',
+      sub: 'Pick act · face Nyx',
+      onTap: () => this.go('ActSelect'),
+    });
+    makeTouchButton(this, {
+      x: GAME_WIDTH / 2,
+      y: startY + gap,
+      w: btnW,
+      h: btnH,
+      label: this.canContinue ? 'CONTINUE' : 'CONTINUE',
+      sub: this.canContinue ? 'Resume saved run' : 'No save yet',
+      stroke: this.canContinue ? Colors.biolume : Colors.steelDark,
+      onTap: () => {
+        if (!this.canContinue) return;
+        audioBus.startAmbient('combat');
+        saveService.load();
+        this.atmosphere?.destroy();
+        this.scene.start('Combat');
+      },
+    });
+    makeTouchButton(this, {
+      x: GAME_WIDTH / 2 - btnW / 4 - 8,
+      y: startY + gap * 2,
+      w: btnW / 2 - 10,
+      h: btnH - 4,
+      label: 'META',
+      fontSize: 16,
+      stroke: Colors.warning,
+      onTap: () => this.go('Meta'),
+    });
+    makeTouchButton(this, {
+      x: GAME_WIDTH / 2 + btnW / 4 + 8,
+      y: startY + gap * 2,
+      w: btnW / 2 - 10,
+      h: btnH - 4,
+      label: 'OPTIONS',
+      fontSize: 16,
+      stroke: Colors.steel,
+      onTap: () => this.go('Options'),
+    });
 
-    const meta = this.add
+    if (isDevBuild()) {
+      makeTouchButton(this, {
+        x: GAME_WIDTH / 2,
+        y: startY + gap * 3 + 4,
+        w: btnW,
+        h: 40,
+        label: 'DEV · ACT 3 ELITE',
+        fontSize: 14,
+        stroke: Colors.antagonist,
+        onTap: () => this.beginDev(3, 8),
+      });
+    }
+
+    this.add
       .text(
         GAME_WIDTH / 2,
-        GAME_HEIGHT - 72,
-        `Orbit Marks ${metaState.orbitMarks}   ·   Acts ${metaState.act1Cleared ? 'I' : '·'}${metaState.act2Cleared ? ' II' : ''}${metaState.act3Cleared ? ' III' : ''}   ·   A Belongarobert game`,
+        GAME_HEIGHT - 28,
+        `Marks ${metaState.orbitMarks}  ·  Mobile browser ready  ·  Belongarobert`,
         {
           fontFamily: '"Share Tech Mono", monospace',
-          fontSize: '13px',
+          fontSize: '12px',
           color: '#8fa3b8',
         },
       )
       .setOrigin(0.5)
       .setDepth(20);
-    revealText(this, meta, 700, 8);
 
-    this.cameras.main.fadeIn(600, 7, 11, 18);
+    this.cameras.main.fadeIn(500, 7, 11, 18);
 
+    // Keyboard shortcuts still work on desktop
     this.input.keyboard?.on('keydown-ONE', () => this.go('ActSelect'));
     this.input.keyboard?.on('keydown-TWO', () => {
       if (!this.canContinue) return;
       audioBus.ui();
       saveService.load();
       audioBus.startAmbient('combat');
+      this.atmosphere?.destroy();
       this.scene.start('Combat');
     });
     this.input.keyboard?.on('keydown-THREE', () => this.go('Meta'));
@@ -126,12 +185,11 @@ export class MenuScene extends Phaser.Scene {
     }
   }
 
-  update(_t: number, _d: number): void {
+  update(): void {
     this.atmosphere?.update(this.time.now);
   }
 
   private go(scene: string): void {
-    audioBus.ui();
     this.atmosphere?.destroy();
     this.scene.start(scene);
   }
