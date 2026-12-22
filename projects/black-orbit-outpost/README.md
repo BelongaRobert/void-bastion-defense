@@ -12,6 +12,14 @@ See [PLAN.md](./PLAN.md), [ART_BIBLE.md](./ART_BIBLE.md), and [steam/STORE_PAGE.
 
 **v0.3.0 — Mobile browser ready:** Twin-touch combat (move stick + FIRE + DASH/RLD/weapons), large tappable menus for Act/Rest/Shop/Options, landscape PWA hints, auto touch + large UI on phones.
 
+## Play on a phone
+
+Open the static browser build:
+
+https://htmlpreview.github.io/?https://github.com/BelongaRobert/void-bastion-defense/blob/main/projects/black-orbit-outpost/play/index.html
+
+Until that `play/` folder is on `main`, use the same URL with this branch name in place of `main`.
+
 ## Run (browser / phone)
 
 ```bash
