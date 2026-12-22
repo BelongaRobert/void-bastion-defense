@@ -16,9 +16,9 @@ See [PLAN.md](./PLAN.md), [ART_BIBLE.md](./ART_BIBLE.md), and [steam/STORE_PAGE.
 
 Open the static browser build:
 
-https://htmlpreview.github.io/?https://github.com/BelongaRobert/void-bastion-defense/blob/main/projects/black-orbit-outpost/play/index.html
+https://htmlpreview.github.io/?https://github.com/BelongaRobert/void-bastion-defense/blob/cursor/black-orbit-play-3d59/projects/black-orbit-outpost/play/index.html
 
-Until that `play/` folder is on `main`, use the same URL with this branch name in place of `main`.
+After this lands on `main`, the same link works with `main` in place of the branch name.
 
 ## Run (browser / phone)
 
