@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { DialogueLine, StoryBeat } from '../content/story/act1';
 import { Colors, DEPTH, GAME_HEIGHT, GAME_WIDTH } from '../theme';
+import { prefersLargeUi } from '../platform/Mobile';
 import {
   dialogueAdvanceMs,
   dialogueFontPx,
@@ -15,7 +16,7 @@ const PORTRAIT_TINT: Record<DialogueLine['portrait'], number> = {
 
 /**
  * PS2-style talking-head dialogue box.
- * Portrait bust + nameplate + text; advance with click / Space / A.
+ * Portrait bust + nameplate + text; advance with tap / click / Space / A.
  */
 export class DialogueBox {
   private root: Phaser.GameObjects.Container;
@@ -35,6 +36,9 @@ export class DialogueBox {
   private typed = 0;
   private typeTimer: Phaser.Time.TimerEvent | null = null;
   private baseY = 0;
+  private readonly onPointerUp = (): void => {
+    if (this.active) this.tryAdvance();
+  };
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
@@ -74,7 +78,7 @@ export class DialogueBox {
       .setOrigin(0);
 
     this.hintText = scene.add
-      .text(boxW - 16, boxH - 14, 'CLICK / SPACE — NEXT', {
+      .text(boxW - 16, boxH - 14, prefersLargeUi() ? 'TAP — NEXT' : 'CLICK / SPACE — NEXT', {
         fontFamily: '"Share Tech Mono", monospace',
         fontSize: '12px',
         color: '#8fa3b8',
@@ -94,6 +98,9 @@ export class DialogueBox {
       .setScrollFactor(0)
       .setVisible(false)
       .setAlpha(0);
+
+    // Touch menus suppress raw pointer-as-confirm, so dialogue must take taps itself.
+    scene.input.on('pointerup', this.onPointerUp);
   }
 
   isOpen(): boolean {
@@ -123,6 +130,7 @@ export class DialogueBox {
     if (this.scene.time.now < this.advanceLock) return;
     if (this.typed < this.fullText.length) {
       this.finishType();
+      this.advanceLock = this.scene.time.now + 80;
       return;
     }
     this.index += 1;
@@ -217,6 +225,7 @@ export class DialogueBox {
 
   destroy(): void {
     this.stopType();
+    this.scene.input.off('pointerup', this.onPointerUp);
     this.root.destroy(true);
   }
 }

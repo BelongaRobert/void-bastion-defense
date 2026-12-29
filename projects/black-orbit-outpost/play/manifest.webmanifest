@@ -1,0 +1,11 @@
+{
+  "name": "Black Orbit Outpost",
+  "short_name": "Black Orbit",
+  "description": "Hold the core. Survive the dark. A Belongarobert game.",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#070b12",
+  "theme_color": "#070b12",
+  "categories": ["games", "entertainment"]
+}

@@ -141,6 +141,7 @@ export class ActSelectScene extends Phaser.Scene {
     this.inputMap = new InputMap(this);
     this.inputMap.setTouchUiActive(true);
     this.dialogue = new DialogueBox(this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.dialogue.destroy());
     this.starting = false;
     this.selectedChallenge = null;
     this.refreshStatus();
