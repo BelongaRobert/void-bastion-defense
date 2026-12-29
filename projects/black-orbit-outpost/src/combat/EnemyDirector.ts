@@ -43,7 +43,10 @@ export class EnemyDirector {
   private enqueueGroup(group: WaveSpawn, now: number): void {
     const base = now + (group.delayMs ?? 0);
     const interval = group.intervalMs ?? 800;
-    const count = Math.max(1, Math.round(group.count * (runState.spawnMult || 1)));
+    const count = Math.max(
+      1,
+      Math.round(group.count * (runState.spawnMult || 1) * (runState.waveSpawnMult || 1)),
+    );
     for (let i = 0; i < count; i++) {
       this.queue.push({ type: group.type, at: base + i * interval });
     }

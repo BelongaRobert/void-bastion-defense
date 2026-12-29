@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { ACT_MAX_WAVE, getCurrentWaveDef, SHOP_AFTER_WAVES } from '../content/waves';
+import { rollWaveMod } from '../content/waveMods';
+import { getCurrentWaveDef } from '../content/waves';
 import { InputMap } from '../input/InputMap';
 import { prefersTouchControls, TouchControls } from '../input/TouchControls';
 import { metaState, runState } from '../state/RunState';
@@ -49,7 +50,7 @@ export class CombatScene extends Phaser.Scene {
     this.atmosphere = new Atmosphere(this, {
       mode: 'overlay',
       dust: true,
-      dense: runState.act === 3,
+      dense: runState.act >= 3,
       coreGlow: false,
     });
     this.cameras.main.fadeIn(400, 7, 11, 18);
@@ -84,11 +85,22 @@ export class CombatScene extends Phaser.Scene {
       const enemy = e as Enemy;
       if (!bullet?.active || !enemy?.active) return;
       if (typeof bullet.kill !== 'function') return;
+      if (bullet.hitIds.has(enemy)) return;
+      bullet.hitIds.add(enemy);
       const wasElite = !!enemy.def?.isElite;
       const dead = enemy.takeDamage(bullet.damage, this.gore);
-      bullet.kill();
+      if (runState.cryo) enemy.applyCryo();
+      if (bullet.pierceLeft > 0) bullet.pierceLeft -= 1;
+      else bullet.kill();
       if (dead) {
-        runState.salvage += enemy.def.salvage;
+        const gain = Math.max(
+          1,
+          Math.round(enemy.def.salvage * (runState.salvageGainMult || 1) * (runState.waveSalvageMult || 1)),
+        );
+        runState.salvage += gain + (runState.salvagePerKill || 0);
+        if (runState.lifeLeech) {
+          runState.playerHp = Math.min(runState.playerMaxHp, runState.playerHp + runState.lifeLeech);
+        }
         audioBus.hit();
         if (!runState.gotFirstKill) {
           runState.gotFirstKill = true;
@@ -131,14 +143,24 @@ export class CombatScene extends Phaser.Scene {
     }
 
     this.director = new EnemyDirector();
-    const wave = getCurrentWaveDef(runState.act, runState.wave);
+    const wave = getCurrentWaveDef(runState.act, runState.wave, runState.runMode);
     if (!wave) {
       this.scene.start('Menu');
       return;
     }
+    const mod = rollWaveMod(runState.wave, runState.runSeed);
+    runState.waveModId = mod.id;
+    runState.waveHpMult = mod.hpMult ?? 1;
+    runState.waveSpeedMult = mod.speedMult ?? 1;
+    runState.waveSpawnMult = mod.spawnMult ?? 1;
+    runState.waveSalvageMult = mod.salvageMult ?? 1;
     this.director.begin(wave);
     audioBus.startAmbient(wave.elite ? 'elite' : 'combat');
-    this.hud.flash(wave.label, this, wave.elite ? '#c9a0ff' : '#e8b84a');
+    this.hud.flash(
+      mod.id === 'none' ? wave.label : `${wave.label} · ${mod.name}`,
+      this,
+      wave.elite ? '#c9a0ff' : '#e8b84a',
+    );
     setRichPresence(`Act ${runState.act} · Wave ${runState.wave}`);
     this.waveClearing = false;
     this.failed = false;
@@ -265,24 +287,26 @@ export class CombatScene extends Phaser.Scene {
   private onWaveCleared(): void {
     if (this.failed) return;
     audioBus.waveClear();
-    runState.salvage += 20 + runState.wave * 6;
+    runState.salvage += Math.round((20 + runState.wave * 6) * (runState.salvageGainMult || 1));
     this.trackBestWave();
     saveService.saveRun();
 
-    if (runState.wave >= ACT_MAX_WAVE) {
+    if (runState.runMode !== 'endless' && runState.wave >= runState.maxWave) {
       this.cleanup();
       this.scene.start('Results');
       return;
     }
 
-    const nextIsShop = SHOP_AFTER_WAVES.has(runState.wave);
     this.cleanup();
-    this.scene.start(nextIsShop ? 'Shop' : 'Rest');
+    this.scene.start('Draft');
   }
 
   private failRun(): void {
     this.failed = true;
     this.trackBestWave();
+    if (runState.runMode === 'endless') {
+      metaState.orbitMarks += Math.max(4, runState.wave * 3);
+    }
     saveService.clearRun();
     saveService.saveMetaOnly();
     this.hud.flash('OUTPOST LOST', this, '#ff3b5c');
@@ -293,7 +317,7 @@ export class CombatScene extends Phaser.Scene {
   }
 
   private trackBestWave(): void {
-    if (runState.act === 3) {
+    if (runState.act >= 3) {
       metaState.bestAct3Wave = Math.max(metaState.bestAct3Wave, runState.wave);
     } else if (runState.act === 2) {
       metaState.bestAct2Wave = Math.max(metaState.bestAct2Wave, runState.wave);
@@ -313,7 +337,7 @@ export class CombatScene extends Phaser.Scene {
 
   private drawArena(): void {
     const g = this.add.graphics();
-    if (runState.act === 3) {
+    if (runState.act >= 3) {
       g.fillStyle(0x05060c, 1);
       g.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
       for (let i = 0; i < 120; i++) {

@@ -9,6 +9,7 @@ import { OptionsScene } from '../scenes/OptionsScene';
 import { CombatScene } from '../scenes/CombatScene';
 import { RestScene } from '../scenes/RestScene';
 import { ShopScene } from '../scenes/ShopScene';
+import { DraftScene } from '../scenes/DraftScene';
 import { ResultsScene } from '../scenes/ResultsScene';
 
 export function createGame(parent: string): Phaser.Game {
@@ -46,6 +47,7 @@ export function createGame(parent: string): Phaser.Game {
       OptionsScene,
       CombatScene,
       RestScene,
+      DraftScene,
       ShopScene,
       ResultsScene,
     ],

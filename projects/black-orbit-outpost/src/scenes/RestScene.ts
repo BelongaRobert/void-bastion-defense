@@ -33,11 +33,13 @@ export class RestScene extends Phaser.Scene {
     this.cameras.main.fadeIn(350, 7, 11, 18);
 
     const title =
-      runState.act === 3
-        ? 'REST — BLACK ORBIT'
-        : runState.act === 2
-          ? 'REST — COLD STORAGE'
-          : 'REST — DOCKYARD BAY';
+      runState.act === 4 || runState.runMode === 'endless'
+        ? 'REST — ENDLESS VOID'
+        : runState.act === 3
+          ? 'REST — BLACK ORBIT'
+          : runState.act === 2
+            ? 'REST — COLD STORAGE'
+            : 'REST — DOCKYARD BAY';
 
     this.add
       .text(GAME_WIDTH / 2, 40, title, {
@@ -96,13 +98,25 @@ export class RestScene extends Phaser.Scene {
     });
     makeTouchButton(this, {
       x: GAME_WIDTH / 2,
-      y: GAME_HEIGHT - 70,
+      y: 380,
       w: btnW,
-      h: 56,
+      h: 52,
       label: 'CONTINUE →',
       stroke: Colors.arterialBright,
       onTap: () => this.advance(),
     });
+    if (runState.runMode === 'endless') {
+      makeTouchButton(this, {
+        x: GAME_WIDTH / 2,
+        y: 444,
+        w: btnW,
+        h: 48,
+        label: 'BANK RUN',
+        sub: 'Cash out Orbit Marks',
+        stroke: Colors.warning,
+        onTap: () => this.bankRun(),
+      });
+    }
 
     this.marker = this.add
       .circle(0, 0, 22, Colors.warning, 0.28)
@@ -132,6 +146,7 @@ export class RestScene extends Phaser.Scene {
         return;
       }
       if (!this.placing) return;
+      if (p.worldY < 500 && Math.abs(p.worldX - GAME_WIDTH / 2) < 260) return;
       this.placeNest(p.worldX, p.worldY);
     });
 
@@ -149,7 +164,13 @@ export class RestScene extends Phaser.Scene {
       return;
     }
     if (this.readyForCombat) return;
-    if (this.inputMap.justConfirmed()) this.advance();
+  }
+
+  private bankRun(): void {
+    if (this.dialogue.isOpen() || this.placing || this.readyForCombat) return;
+    this.readyForCombat = true;
+    this.dialogue.destroy();
+    this.scene.start('Results');
   }
 
   private advance(): void {
@@ -206,7 +227,7 @@ export class RestScene extends Phaser.Scene {
 
   private flash(msg: string): void {
     const t = this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT - 130, msg, {
+      .text(GAME_WIDTH / 2, 500, msg, {
         fontFamily: 'Orbitron, sans-serif',
         fontSize: '16px',
         color: '#e8b84a',

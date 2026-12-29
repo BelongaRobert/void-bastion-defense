@@ -99,7 +99,7 @@ export class MenuScene extends Phaser.Scene {
       w: btnW,
       h: btnH,
       label: 'NEW RUN',
-      sub: 'Pick act · face Nyx',
+      sub: 'Threat · length · act · relics',
       onTap: () => this.go('ActSelect'),
     });
     makeTouchButton(this, {
@@ -111,7 +111,10 @@ export class MenuScene extends Phaser.Scene {
       sub: this.canContinue ? 'Resume saved run' : 'No save yet',
       stroke: this.canContinue ? Colors.biolume : Colors.steelDark,
       onTap: () => {
-        if (!this.canContinue) return;
+        if (!this.canContinue) {
+          this.flash('No saved run yet');
+          return;
+        }
         audioBus.startAmbient('combat');
         saveService.load();
         this.atmosphere?.destroy();
@@ -187,6 +190,24 @@ export class MenuScene extends Phaser.Scene {
 
   update(): void {
     this.atmosphere?.update(this.time.now);
+  }
+
+  private flash(msg: string): void {
+    const t = this.add
+      .text(GAME_WIDTH / 2, GAME_HEIGHT - 300, msg, {
+        fontFamily: 'Orbitron, sans-serif',
+        fontSize: '16px',
+        color: '#e8b84a',
+      })
+      .setOrigin(0.5)
+      .setDepth(30);
+    this.tweens.add({
+      targets: t,
+      alpha: 0,
+      duration: 900,
+      delay: 400,
+      onComplete: () => t.destroy(),
+    });
   }
 
   private go(scene: string): void {

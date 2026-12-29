@@ -3,9 +3,11 @@ import { DEPTH } from '../theme';
 
 export class Bullet extends Phaser.Physics.Arcade.Image {
   damage = 0;
+  pierceLeft = 0;
   private lifeMs = 900;
   private trailCd = 0;
   private bulletColor = 0xffffff;
+  hitIds = new Set<object>();
 
   constructor(scene: Phaser.Scene, x = 0, y = 0) {
     super(scene, x, y, 'bullet');
@@ -24,6 +26,8 @@ export class Bullet extends Phaser.Physics.Arcade.Image {
     this.setTint(color);
     this.bulletColor = color;
     this.damage = damage;
+    this.pierceLeft = 0;
+    this.hitIds.clear();
     this.lifeMs = 900;
     this.trailCd = 0;
     this.setRotation(angle);

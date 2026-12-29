@@ -325,13 +325,58 @@ export const ACT_MAX_WAVE = 8;
 export const SHOP_AFTER_WAVES = new Set([3, 6]);
 
 export function getWavesForAct(act: number): WaveDef[] {
-  if (act === 3) return ACT3_WAVES;
+  if (act === 3 || act === 4) return ACT3_WAVES;
   if (act === 2) return ACT2_WAVES;
   return ACT1_WAVES;
 }
 
-export function getCurrentWaveDef(act: number, wave: number): WaveDef | undefined {
-  return getWavesForAct(act)[wave - 1];
+export function isShopWave(wave: number, mode: string): boolean {
+  if (mode === 'endless') return wave > 0 && wave % 3 === 0;
+  if (mode === 'skirmish') return wave === 3;
+  return SHOP_AFTER_WAVES.has(wave);
+}
+
+function makeEndlessWave(wave: number): WaveDef {
+  const elites: EnemyId[] = ['dockmaster', 'coldvault', 'orbitwaker'];
+  const eliteEvery = wave % 5 === 0;
+  const density = 8 + wave * 2;
+  const spawns: WaveSpawn[] = [
+    { type: 'shambler', count: Math.min(28, density), intervalMs: Math.max(180, 620 - wave * 18) },
+    { type: 'runner', count: Math.min(22, 3 + wave), delayMs: 1800, intervalMs: Math.max(220, 700 - wave * 16) },
+  ];
+  if (wave >= 2) spawns.push({ type: 'spitter', count: Math.min(12, 1 + Math.floor(wave / 2)), delayMs: 3200, intervalMs: 800 });
+  if (wave >= 3) spawns.push({ type: 'armored', count: Math.min(14, Math.floor(wave / 2)), delayMs: 2400, intervalMs: 620 });
+  if (wave >= 4) spawns.push({ type: 'voidmite', count: Math.min(26, 6 + wave), delayMs: 1200, intervalMs: 240 });
+  if (wave >= 6) spawns.push({ type: 'stalker', count: Math.min(16, wave), delayMs: 2000, intervalMs: 380 });
+  if (wave >= 7) spawns.push({ type: 'siegebrute', count: Math.min(8, Math.floor(wave / 3)), delayMs: 3600, intervalMs: 980 });
+  if (wave >= 8) spawns.push({ type: 'mirrorwraith', count: Math.min(10, Math.floor(wave / 3)), delayMs: 4000, intervalMs: 760 });
+  if (wave >= 5) spawns.push({ type: 'bloater', count: Math.min(6, Math.floor(wave / 4)), delayMs: 5000, intervalMs: 1300 });
+
+  return {
+    id: `endless-${wave}`,
+    act: 4,
+    wave,
+    label: eliteEvery ? `ENDLESS VOID — Elite ${Math.floor(wave / 5)}` : `Endless Void — Wave ${wave}`,
+    elite: eliteEvery ? elites[(Math.floor(wave / 5) - 1) % elites.length] : undefined,
+    eliteDelayMs: 2000,
+    spawns,
+  };
+}
+
+export function getCurrentWaveDef(
+  act: number,
+  wave: number,
+  mode: string = 'full',
+): WaveDef | undefined {
+  if (mode === 'endless' || act === 4) return makeEndlessWave(wave);
+  const waves = getWavesForAct(act);
+  if (mode === 'skirmish') {
+    if (wave < 1 || wave > 5) return undefined;
+    if (wave < 5) return { ...waves[wave - 1], wave, label: waves[wave - 1].label.replace('Wave', 'Skirmish') };
+    const finale = waves[waves.length - 1];
+    return { ...finale, wave: 5, id: `${finale.id}-skirmish`, label: finale.label.replace('CHAPTER ELITE', 'SKIRMISH ELITE') };
+  }
+  return waves[wave - 1];
 }
 
 /** @deprecated use ACT_MAX_WAVE */

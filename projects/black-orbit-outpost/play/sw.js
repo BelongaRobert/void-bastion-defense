@@ -1,4 +1,4 @@
-const CACHE = 'black-orbit-outpost-v1';
+const CACHE = 'black-orbit-outpost-v3';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

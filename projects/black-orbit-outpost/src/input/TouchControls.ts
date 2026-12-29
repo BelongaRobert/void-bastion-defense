@@ -84,7 +84,7 @@ export class TouchControls {
     id: string,
   ): Phaser.GameObjects.Container {
     const r = 34;
-    this.actionHit.push({ id, x, y, r: r + 8 });
+    this.actionHit.push({ id, x, y, r: r + 16 });
     const bg = this.scene.add.circle(0, 0, r, color, 0.28).setStrokeStyle(2, color, 0.85);
     const t = this.scene.add
       .text(0, 0, label, {

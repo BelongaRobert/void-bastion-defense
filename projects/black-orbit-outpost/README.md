@@ -10,7 +10,7 @@ See [PLAN.md](./PLAN.md), [ART_BIBLE.md](./ART_BIBLE.md), and [steam/STORE_PAGE.
 
 ## Status
 
-**v0.3.0 — Mobile browser ready:** Twin-touch combat (move stick + FIRE + DASH/RLD/weapons), large tappable menus for Act/Rest/Shop/Options, landscape PWA hints, auto touch + large UI on phones.
+**v0.4.0 — Roguelike runs:** Reliable phone taps, threat + run length + Endless Void, between-wave relic drafts, and wave modifiers.
 
 ## Play on a phone
 
@@ -37,7 +37,7 @@ npm run dev
 
 Open **http://127.0.0.1:5173** on desktop, or tunnel that URL to your phone.
 
-**Phone tips:** Landscape is best. Tap once to unlock audio. Left stick = move, hold FIRE = shoot (auto-aims nearest), DASH / RLD / SMG / SG buttons on the right.
+**Phone tips:** Landscape is best, portrait is playable. Tap once to unlock audio. NEW RUN lets you pick threat, skirmish/full/endless, then an act. After each wave, tap a relic. Left stick = move, hold FIRE = shoot (auto-aims nearest), DASH / RLD / SMG / SG buttons on the right.
 
 ## Controls
 

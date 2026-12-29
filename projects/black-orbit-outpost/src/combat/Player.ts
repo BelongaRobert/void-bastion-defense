@@ -53,7 +53,8 @@ export class Player extends Phaser.Physics.Arcade.Image {
 
   damage(amount: number): void {
     if (this.invuln > 0) return;
-    runState.playerHp = Math.max(0, runState.playerHp - amount);
+    const taken = Math.max(1, Math.round(amount * (runState.damageTakenMult || 1)));
+    runState.playerHp = Math.max(0, runState.playerHp - taken);
     this.invuln = 450;
     this.setTint(Colors.arterial);
     audioBus.hit();
@@ -100,7 +101,7 @@ export class Player extends Phaser.Physics.Arcade.Image {
     }
 
     const move = input.getMoveVector();
-    const speed = 210;
+    const speed = 210 * (runState.moveSpeedMult || 1);
     const body = this.body as Phaser.Physics.Arcade.Body;
     body.setVelocity(move.x * speed, move.y * speed);
 
@@ -138,7 +139,7 @@ export class Player extends Phaser.Physics.Arcade.Image {
     if (input.isDown('reload')) this.startReload();
 
     if (input.isDown('dash') && this.dashCd <= 0 && move.lengthSq() > 0) {
-      this.dashCd = 900;
+      this.dashCd = runState.dashCooldownMs || 900;
       body.setVelocity(move.x * 520, move.y * 520);
       this.invuln = Math.max(this.invuln, 180);
       audioBus.dash();
@@ -176,7 +177,8 @@ export class Player extends Phaser.Physics.Arcade.Image {
 
     this.fireCd = w.fireRateMs;
     this.ammo[this.weaponId] -= 1;
-    const dmg = w.damage + runState.damageBonus;
+    let dmg = w.damage + runState.damageBonus;
+    if (runState.lastStand && runState.playerHp <= runState.playerMaxHp * 0.3) dmg += 4;
     this.kick = w.id === 'shotgun' ? 10 : 4;
 
     audioBus.shoot(w.id);
@@ -199,7 +201,7 @@ export class Player extends Phaser.Physics.Arcade.Image {
     for (let i = 0; i < w.pellets; i++) {
       const spread = Phaser.Math.DegToRad((Math.random() - 0.5) * w.spreadDeg);
       const ang = this.aimAngle + spread;
-      bullets.spawn(
+      const shot = bullets.spawn(
         this.x + Math.cos(ang) * 20,
         this.y + Math.sin(ang) * 20,
         ang,
@@ -207,6 +209,7 @@ export class Player extends Phaser.Physics.Arcade.Image {
         dmg,
         w.color,
       );
+      if (shot) shot.pierceLeft = runState.pierce || 0;
     }
 
     if (this.ammo[this.weaponId] <= 0) this.startReload();

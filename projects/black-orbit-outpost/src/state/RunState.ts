@@ -26,6 +26,26 @@ export interface RunState {
   gotFirstKill: boolean;
   /** Core HP ratio at act end for perfect_core */
   startCoreMax: number;
+  runMode: 'skirmish' | 'full' | 'endless';
+  threatLevel: 1 | 2 | 3;
+  maxWave: number;
+  runSeed: number;
+  perkStacks: Record<string, number>;
+  salvagePerKill: number;
+  lifeLeech: number;
+  cryo: boolean;
+  pierce: number;
+  lastStand: boolean;
+  damageTakenMult: number;
+  shopDiscount: number;
+  moveSpeedMult: number;
+  dashCooldownMs: number;
+  waveModId: string;
+  waveHpMult: number;
+  waveSpeedMult: number;
+  waveSpawnMult: number;
+  waveSalvageMult: number;
+  salvageGainMult: number;
 }
 
 export type UnlockId =
@@ -73,6 +93,26 @@ export function createInitialRun(): RunState {
     coreBleed: false,
     gotFirstKill: false,
     startCoreMax: 1000,
+    runMode: 'full',
+    threatLevel: 2,
+    maxWave: 8,
+    runSeed: Date.now(),
+    perkStacks: {},
+    salvagePerKill: 0,
+    lifeLeech: 0,
+    cryo: false,
+    pierce: 0,
+    lastStand: false,
+    damageTakenMult: 1,
+    shopDiscount: 0,
+    moveSpeedMult: 1,
+    dashCooldownMs: 900,
+    waveModId: 'none',
+    waveHpMult: 1,
+    waveSpeedMult: 1,
+    waveSpawnMult: 1,
+    waveSalvageMult: 1,
+    salvageGainMult: 1,
   };
 }
 
@@ -114,6 +154,7 @@ export function applyRun(data: RunState): void {
     ...createInitialRun(),
     ...data,
     autogunNestPos: data.autogunNestPos ? { ...data.autogunNestPos } : null,
+    perkStacks: data.perkStacks ? { ...data.perkStacks } : {},
   });
 }
 
