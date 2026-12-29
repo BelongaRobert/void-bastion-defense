@@ -22,10 +22,15 @@ jobs:
         uses: actions/checkout@v4
       - name: Setup Pages
         uses: actions/configure-pages@v5
+      - name: Assemble site
+        run: |
+          mkdir -p site/black-orbit
+          cp -R projects/space-marine-runner/. site/
+          cp -R projects/black-orbit-outpost/play/. site/black-orbit/
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./projects/space-marine-runner
+          path: ./site
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

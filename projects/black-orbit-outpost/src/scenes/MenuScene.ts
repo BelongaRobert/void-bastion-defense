@@ -156,7 +156,7 @@ export class MenuScene extends Phaser.Scene {
       .text(
         GAME_WIDTH / 2,
         GAME_HEIGHT - 28,
-        `Marks ${metaState.orbitMarks}  ·  Mobile browser ready  ·  Belongarobert`,
+        menuFooter(),
         {
           fontFamily: '"Share Tech Mono", monospace',
           fontSize: '12px',
@@ -214,4 +214,20 @@ export class MenuScene extends Phaser.Scene {
     this.atmosphere?.destroy();
     this.scene.start('Combat');
   }
+}
+
+function menuFooter(): string {
+  const marks = `Marks ${metaState.orbitMarks}`;
+  if (isStandaloneApp()) return `${marks}  ·  Black Orbit  ·  Belongarobert`;
+  if (isTouchDevice()) {
+    const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const install = ios ? 'Share · Add to Home Screen' : 'Install app · Add to Home Screen';
+    return `${marks}  ·  ${install}  ·  Belongarobert`;
+  }
+  return `${marks}  ·  Mobile browser ready  ·  Belongarobert`;
+}
+
+function isStandaloneApp(): boolean {
+  const nav = navigator as Navigator & { standalone?: boolean };
+  return window.matchMedia('(display-mode: standalone)').matches || nav.standalone === true;
 }
