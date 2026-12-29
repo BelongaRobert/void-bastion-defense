@@ -14,9 +14,9 @@ See [PLAN.md](./PLAN.md), [ART_BIBLE.md](./ART_BIBLE.md), and [steam/STORE_PAGE.
 
 ## Play on a phone
 
-Open the static browser build:
+Open the hosted game:
 
-https://htmlpreview.github.io/?https://github.com/BelongaRobert/void-bastion-defense/blob/main/projects/black-orbit-outpost/play/index.html
+https://belongarobert.github.io/void-bastion-defense/black-orbit/
 
 ## Install like an app
 
