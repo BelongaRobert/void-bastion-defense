@@ -1,11 +1,28 @@
 {
+  "id": "./",
   "name": "Black Orbit Outpost",
   "short_name": "Black Orbit",
   "description": "Hold the core. Survive the dark. A Belongarobert game.",
-  "start_url": "/",
+  "start_url": "./",
+  "scope": "./",
   "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
   "orientation": "landscape",
   "background_color": "#070b12",
   "theme_color": "#070b12",
-  "categories": ["games", "entertainment"]
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }

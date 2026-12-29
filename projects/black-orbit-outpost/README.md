@@ -16,9 +16,16 @@ See [PLAN.md](./PLAN.md), [ART_BIBLE.md](./ART_BIBLE.md), and [steam/STORE_PAGE.
 
 Open the static browser build:
 
-https://htmlpreview.github.io/?https://github.com/BelongaRobert/void-bastion-defense/blob/cursor/black-orbit-play-3d59/projects/black-orbit-outpost/play/index.html
+https://htmlpreview.github.io/?https://github.com/BelongaRobert/void-bastion-defense/blob/main/projects/black-orbit-outpost/play/index.html
 
-After this lands on `main`, the same link works with `main` in place of the branch name.
+## Install like an app
+
+Open the hosted game in Safari or Chrome, then:
+
+- **iPhone:** Share → **Add to Home Screen**
+- **Android:** Menu → **Install app** or **Add to Home screen**
+
+The icon launches fullscreen, landscape, with no browser chrome.
 
 ## Run (browser / phone)
 
