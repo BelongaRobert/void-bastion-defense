@@ -124,7 +124,7 @@ export class Hud {
     this.salvageText.setText(
       this.mobile
         ? `SAL ${runState.salvage} · ${enemiesAlive}+${remaining}`
-        : `SALVAGE ${runState.salvage} · HOSTILES ${enemiesAlive}+${remaining}`,
+        : `SALVAGE ${runState.salvage} · HOSTILES ${enemiesAlive}+${remaining} · RELICS ${Object.keys(runState.perkStacks).length}`,
     );
     this.coreText.setColor(runState.coreHp / runState.coreMaxHp < 0.35 ? '#ff3b5c' : '#7dffb3');
     this.hpText.setColor(runState.playerHp / runState.playerMaxHp < 0.35 ? '#ff3b5c' : '#e8f0f7');

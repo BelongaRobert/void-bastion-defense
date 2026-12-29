@@ -38,11 +38,13 @@ export class ShopScene extends Phaser.Scene {
       .text(
         GAME_WIDTH / 2,
         36,
-        runState.act === 3
+        runState.act === 4 || runState.runMode === 'endless'
           ? 'VOID SCAVENGER'
-          : runState.act === 2
-            ? 'COLD LOCKER'
-            : 'DOCKYARD SHOP',
+          : runState.act === 3
+            ? 'VOID SCAVENGER'
+            : runState.act === 2
+              ? 'COLD LOCKER'
+              : 'DOCKYARD SHOP',
         {
           fontFamily: 'Orbitron, sans-serif',
           fontSize: '26px',
@@ -128,7 +130,7 @@ export class ShopScene extends Phaser.Scene {
         y,
         w: btnW,
         h: 64,
-        label: `${item.label}  −${item.cost}`,
+        label: `${item.label}  −${this.price(item.cost)}`,
         sub: item.sub,
         fontSize: 13,
         onTap: () => this.buy(i),
@@ -137,7 +139,7 @@ export class ShopScene extends Phaser.Scene {
 
     makeTouchButton(this, {
       x: GAME_WIDTH / 2,
-      y: GAME_HEIGHT - 58,
+      y: 380,
       w: Math.min(420, GAME_WIDTH - 80),
       h: 54,
       label: 'LEAVE SHOP →',
@@ -173,7 +175,6 @@ export class ShopScene extends Phaser.Scene {
       return;
     }
     if (this.ready) return;
-    if (this.inputMap.justConfirmed()) this.leave();
   }
 
   private leave(): void {
@@ -189,15 +190,20 @@ export class ShopScene extends Phaser.Scene {
     if (this.dialogue.isOpen()) return;
     const item = this.items[index];
     if (!item) return;
-    if (runState.salvage < item.cost) {
+    const cost = this.price(item.cost);
+    if (runState.salvage < cost) {
       this.flash('Not enough salvage');
       return;
     }
-    runState.salvage -= item.cost;
+    runState.salvage -= cost;
     const msg = item.apply();
     this.refresh();
     saveService.saveRun();
     if (msg) this.flash(msg);
+  }
+
+  private price(base: number): number {
+    return Math.max(1, Math.round(base * (1 - (runState.shopDiscount || 0))));
   }
 
   private refresh(): void {
@@ -208,7 +214,7 @@ export class ShopScene extends Phaser.Scene {
 
   private flash(msg: string): void {
     const t = this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT - 120, msg, {
+      .text(GAME_WIDTH / 2, 450, msg, {
         fontFamily: 'Orbitron, sans-serif',
         fontSize: '16px',
         color: '#e8b84a',

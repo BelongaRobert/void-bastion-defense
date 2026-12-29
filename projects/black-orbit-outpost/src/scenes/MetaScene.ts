@@ -58,7 +58,7 @@ export class MetaScene extends Phaser.Scene {
       h: 44,
       label: '← BACK',
       stroke: Colors.warning,
-      onTap: () => this.scene.start('ActSelect'),
+      onTap: () => this.scene.start('Menu'),
     });
 
     this.inputMap = new InputMap(this);
@@ -69,13 +69,11 @@ export class MetaScene extends Phaser.Scene {
       const n = i + 1;
       this.input.keyboard?.on(`keydown-${n}`, () => this.buy(i));
     }
-    this.input.keyboard?.on('keydown-ESC', () => this.scene.start('ActSelect'));
+    this.input.keyboard?.on('keydown-ESC', () => this.scene.start('Menu'));
   }
 
   update(): void {
-    if (this.inputMap.justConfirmed()) {
-      this.scene.start('ActSelect');
-    }
+    // Back is an explicit button / ESC. A stray tap must not leave the shop.
   }
 
   private buy(index: number): void {

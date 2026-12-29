@@ -10,6 +10,12 @@ import { makeTouchButton } from '../ui/TouchButton';
 export class OptionsScene extends Phaser.Scene {
   private inputMap!: InputMap;
   private body!: Phaser.GameObjects.Text;
+  private goreBtn!: Phaser.GameObjects.Container;
+  private shakeBtn!: Phaser.GameObjects.Container;
+  private aimBtn!: Phaser.GameObjects.Container;
+  private dialogueBtn!: Phaser.GameObjects.Container;
+  private touchBtn!: Phaser.GameObjects.Container;
+  private sfxBtn!: Phaser.GameObjects.Container;
 
   constructor() {
     super('Options');
@@ -41,26 +47,26 @@ export class OptionsScene extends Phaser.Scene {
       makeTouchButton(this, {
         x: GAME_WIDTH / 2,
         y,
-        w: Math.min(480, GAME_WIDTH - 60),
-        h: 42,
+        w: Math.min(520, GAME_WIDTH - 60),
+        h: 46,
         label,
-        fontSize: 14,
+        fontSize: 15,
         onTap,
       });
 
-    let y = 300;
-    row(y, 'TOGGLE GORE', () => this.toggle('gore'));
-    y += 48;
-    row(y, 'TOGGLE SHAKE', () => this.toggle('screenShake'));
-    y += 48;
-    row(y, 'TOGGLE AIM ASSIST', () => this.toggle('aimAssist'));
-    y += 48;
-    row(y, 'CYCLE DIALOGUE SPEED', () => this.cycleDialogue());
-    y += 48;
-    row(y, 'TOGGLE TOUCH CONTROLS', () => this.toggle('touchControls'));
-    y += 48;
-    row(y, 'CYCLE SFX VOLUME', () => this.cycleVolume());
-    y += 56;
+    let y = 128;
+    this.goreBtn = row(y, this.goreLabel(), () => this.toggle('gore'));
+    y += 52;
+    this.shakeBtn = row(y, this.shakeLabel(), () => this.toggle('screenShake'));
+    y += 52;
+    this.aimBtn = row(y, this.aimLabel(), () => this.toggle('aimAssist'));
+    y += 52;
+    this.dialogueBtn = row(y, this.dialogueLabel(), () => this.cycleDialogue());
+    y += 52;
+    this.touchBtn = row(y, this.touchLabel(), () => this.toggle('touchControls'));
+    y += 52;
+    this.sfxBtn = row(y, this.sfxLabel(), () => this.cycleVolume());
+    y += 60;
 
     makeTouchButton(this, {
       x: GAME_WIDTH / 2,
@@ -84,7 +90,7 @@ export class OptionsScene extends Phaser.Scene {
   }
 
   update(): void {
-    if (this.inputMap.justConfirmed()) this.back();
+    // Toggles are explicit buttons. A stray tap must not leave Options.
   }
 
   private toggle(
@@ -115,16 +121,41 @@ export class OptionsScene extends Phaser.Scene {
     this.refresh();
   }
 
+  private setBtnLabel(btn: Phaser.GameObjects.Container | undefined, text: string): void {
+    const label = btn?.list.find(
+      (child) => child instanceof Phaser.GameObjects.Text,
+    ) as Phaser.GameObjects.Text | undefined;
+    label?.setText(text);
+  }
+
+  private goreLabel(): string {
+    return `GORE  ${settingsState.gore ? 'ON' : 'OFF'}`;
+  }
+  private shakeLabel(): string {
+    return `SHAKE  ${settingsState.screenShake ? 'ON' : 'OFF'}`;
+  }
+  private aimLabel(): string {
+    return `AIM ASSIST  ${settingsState.aimAssist ? 'ON' : 'OFF'}`;
+  }
+  private dialogueLabel(): string {
+    return `DIALOGUE  ${settingsState.dialogueSpeed.toUpperCase()}`;
+  }
+  private touchLabel(): string {
+    return `TOUCH CONTROLS  ${settingsState.touchControls ? 'ON' : 'OFF'}`;
+  }
+  private sfxLabel(): string {
+    return `SFX  ${Math.round(settingsState.sfxVolume * 100)}%`;
+  }
+
   private refresh(): void {
     const unlocked = achievementService.listUnlocked();
-    const volPct = Math.round(settingsState.sfxVolume * 100);
-    this.body.setText(
-      [
-        `Gore ${settingsState.gore ? 'ON' : 'OFF'}  ·  Shake ${settingsState.screenShake ? 'ON' : 'OFF'}  ·  Aim ${settingsState.aimAssist ? 'ON' : 'OFF'}`,
-        `Dialogue ${settingsState.dialogueSpeed}  ·  Touch ${settingsState.touchControls ? 'ON' : 'OFF'}  ·  SFX ${volPct}%`,
-        `Achievements ${unlocked.length}/${ACHIEVEMENTS.length}`,
-      ].join('\n'),
-    );
+    this.setBtnLabel(this.goreBtn, this.goreLabel());
+    this.setBtnLabel(this.shakeBtn, this.shakeLabel());
+    this.setBtnLabel(this.aimBtn, this.aimLabel());
+    this.setBtnLabel(this.dialogueBtn, this.dialogueLabel());
+    this.setBtnLabel(this.touchBtn, this.touchLabel());
+    this.setBtnLabel(this.sfxBtn, this.sfxLabel());
+    this.body.setText(`Achievements ${unlocked.length}/${ACHIEVEMENTS.length}`);
   }
 
   private back(): void {

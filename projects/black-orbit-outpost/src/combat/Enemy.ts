@@ -50,6 +50,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   private summonCd = 0;
   private pulse = 0;
   private moveSpeed = 0;
+  private slowUntil = 0;
   private onSummon: ((type: EnemyId, x: number, y: number) => void) | null = null;
   private eliteRing: Phaser.GameObjects.Arc | null = null;
   private tellMark: Phaser.GameObjects.Graphics | null = null;
@@ -65,9 +66,10 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
 
   spawn(type: EnemyId, x: number, y: number): void {
     this.def = ENEMIES[type];
-    this.hp = Math.floor(this.def.hp * runState.enemyHpMult);
+    this.hp = Math.floor(this.def.hp * runState.enemyHpMult * (runState.waveHpMult || 1));
     this.maxHp = this.hp;
-    this.moveSpeed = this.def.speed * runState.enemySpeedMult;
+    this.moveSpeed = this.def.speed * runState.enemySpeedMult * (runState.waveSpeedMult || 1);
+    this.slowUntil = 0;
     this.enableBody(true, x, y, true, true);
     this.setTint(this.def.color);
     this.setDisplaySize(this.def.radius * 2, this.def.radius * 2);
@@ -136,6 +138,10 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
+  applyCryo(): void {
+    this.slowUntil = this.scene.time.now + 1400;
+  }
+
   takeDamage(amount: number, gore: GoreFX): boolean {
     this.hp -= amount;
     this.setTint(0xffffff);
@@ -181,7 +187,9 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     const ty = preferPlayer ? player.y : core.y;
     const angle = Phaser.Math.Angle.Between(this.x, this.y, tx, ty);
     const body = this.body as Phaser.Physics.Arcade.Body;
-    body.setVelocity(Math.cos(angle) * this.moveSpeed, Math.sin(angle) * this.moveSpeed);
+    const slowed = this.scene.time.now < this.slowUntil;
+    const spd = slowed ? this.moveSpeed * 0.55 : this.moveSpeed;
+    body.setVelocity(Math.cos(angle) * spd, Math.sin(angle) * spd);
     this.setScale(1 + Math.sin(this.pulse * 0.01) * 0.05);
 
     if (this.def.isElite && this.def.summonIntervalMs && this.def.summonType) {

@@ -61,28 +61,31 @@
       #rotate-hint {
         display: none;
         position: fixed;
-        inset: 0;
+        top: env(safe-area-inset-top);
+        left: 0;
+        right: 0;
         z-index: 9999;
-        background: #070b12;
+        pointer-events: none;
+        background: rgba(7, 11, 18, 0.82);
         color: #7dffb3;
         font-family: Orbitron, sans-serif;
         align-items: center;
         justify-content: center;
         text-align: center;
-        padding: 24px;
-        font-size: 18px;
-        line-height: 1.5;
+        padding: 10px 16px;
+        font-size: 13px;
+        line-height: 1.4;
       }
 
       @media (orientation: portrait) and (max-width: 900px) {
         #rotate-hint {
           display: flex;
           flex-direction: column;
-          gap: 12px;
+          gap: 4px;
         }
       }
     </style>
-    <script type="module" crossorigin src="./assets/index-BOXH7MfD.js"></script>
+    <script type="module" crossorigin src="./assets/index-R39jV2Li.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-BAyeQX7L.css">
   </head>
   <body>
